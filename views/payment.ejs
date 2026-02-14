@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <%- include('partials/head') %>
+    <title>Payment - TFH Lounge</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body style="background: #111; color: white; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
+    
+    <div class="container" style="max-width: 500px; width: 100%;">
+        <div class="payment-card" style="background: #1a1a1a; padding: 40px; border-radius: 20px; border: 1px solid #d9f110; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
+            
+            <h1 style="color: #d9f110; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 2px;">Make Payment</h1>
+            <p style="color: #ccc; margin-bottom: 30px; font-size: 0.9rem;">Transfer the total amount to the Zenith Bank account below to complete your order.</p>
+
+            <div style="background: #222; padding: 20px; border-radius: 12px; margin-bottom: 25px; border-left: 5px solid #d9f110; text-align: left;">
+                <p style="color: #888; font-size: 0.8rem; margin-bottom: 5px; text-transform: uppercase;">Items:</p>
+                <p id="display-names" style="color: white; font-weight: bold; margin-bottom: 15px; line-height: 1.4;">Loading...</p>
+                
+                <div style="display: flex; justify-content: space-between; margin-bottom: 8px; border-top: 1px solid #333; padding-top: 15px;">
+                    <span style="color: #888;">Subtotal:</span>
+                    <span style="color: white;">₦<span id="display-subtotal">0</span></span>
+                </div>
+                
+                <div style="display: flex; justify-content: space-between; margin-bottom: 15px;">
+                    <span style="color: #888;">VAT (7.5%):</span>
+                    <span style="color: white;">₦<span id="display-vat">0</span></span>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; border-top: 2px solid #444; padding-top: 15px;">
+                    <strong style="color: white; font-size: 1.1rem;">Total to Pay:</strong>
+                    <span style="color: #d9f110; font-size: 2rem; font-weight: 900;">₦<span id="display-total">0</span></span>
+                </div>
+            </div>
+
+            <div style="background: rgba(217, 241, 16, 0.03); padding: 20px; border-radius: 12px; border: 1px dashed #d9f110; margin-bottom: 30px; position: relative;">
+                <p style="color: #d9f110; font-weight: bold; text-transform: uppercase; margin-bottom: 15px; letter-spacing: 1px;">Zenith Bank</p>
+                
+                <p style="margin: 0; font-size: 0.8rem; color: #888;">Account Name:</p>
+                <p style="font-size: 1.1rem; font-weight: bold; margin-bottom: 15px; color: white;">TFH MedSpa & Lounge</p>
+                
+                <p style="margin: 0; font-size: 0.8rem; color: #888;">Account Number:</p>
+                <p style="font-size: 2.2rem; color: #d9f110; letter-spacing: 4px; font-weight: 900; margin: 5px 0;">1234567890</p>
+                
+                <p style="font-size: 0.75rem; color: #666; margin-top: 10px;">Use your <b style="color: #aaa;">Phone Number</b> as transaction reference.</p>
+            </div>
+
+            <a id="wa-confirm" href="#" class="order-btn" style="display: block; background: #d9f110; color: #000; padding: 18px; text-decoration: none; font-weight: 900; border-radius: 10px; transition: 0.3s; text-transform: uppercase; letter-spacing: 1px;">
+                <i class="fab fa-whatsapp" style="margin-right: 10px; font-size: 1.2rem;"></i> Send Receipt
+            </a>
+            
+            <a href="/lounge" style="display: block; margin-top: 25px; color: #555; font-size: 0.85rem; text-decoration: none; transition: 0.3s;" onmouseover="this.style.color='#d9f110'" onmouseout="this.style.color='#555'">
+                <i class="fas fa-arrow-left"></i> Cancel and go back
+            </a>
+        </div>
+    </div>
+
+    <script>
+        // 1. Extract Order Details from URL
+        const params = new URLSearchParams(window.location.search);
+        const name = params.get('name') || "Customer";
+        const items = params.get('items') || "No items selected";
+        
+        // Convert subtotal to a clean number for calculation
+        const rawTotal = params.get('total') || "0";
+        const subtotal = parseFloat(rawTotal.replace(/,/g, '')) || 0;
+
+        // 2. Perform VAT Calculations (7.5%)
+        const vatRate = 0.075;
+        const vatAmount = subtotal * vatRate;
+        const grandTotal = subtotal + vatAmount;
+
+        // 3. Update the UI with formatted numbers (Commas)
+        document.getElementById('display-names').innerText = items;
+        document.getElementById('display-subtotal').innerText = subtotal.toLocaleString();
+        document.getElementById('display-vat').innerText = vatAmount.toLocaleString();
+        document.getElementById('display-total').innerText = grandTotal.toLocaleString();
+
+        // 4. Generate the WhatsApp Message
+        const message = `*NEW ORDER - TFH LOUNGE*%0A%0A` +
+                        `*Name:* ${name}%0A` +
+                        `*Items:* ${items}%0A` +
+                        `*--------------------------*%0A` +
+                        `*Subtotal:* ₦${subtotal.toLocaleString()}%0A` +
+                        `*VAT (7.5%):* ₦${vatAmount.toLocaleString()}%0A` +
+                        `*GRAND TOTAL:* ₦${grandTotal.toLocaleString()}%0A` +
+                        `*--------------------------*%0A%0A` +
+                        `_I have made the transfer to Zenith Bank. Attached is my proof of payment._`;
+
+        // 5. Apply the link to the button
+        document.getElementById('wa-confirm').href = `https://wa.me/2348164192338?text=${message}`;
+        
+        // Hover effect for the button
+        const btn = document.getElementById('wa-confirm');
+        btn.onmouseover = () => { btn.style.transform = 'scale(1.02)'; btn.style.boxShadow = '0 0 20px rgba(217, 241, 16, 0.4)'; };
+        btn.onmouseout = () => { btn.style.transform = 'scale(1)'; btn.style.boxShadow = 'none'; };
+    </script>
+</body>
+</html>

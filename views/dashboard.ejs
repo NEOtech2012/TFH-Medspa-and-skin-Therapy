@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <%- include('partials/head') %>
+    <title>TFH Management Hub</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .dashboard-container { padding: 40px; max-width: 1200px; margin: 0 auto; }
+        .control-panel { 
+            display: flex; justify-content: space-between; align-items: center; 
+            background: #1a1a1a; padding: 20px; border-radius: 10px; margin-bottom: 30px;
+        }
+        .filter-select { 
+            padding: 10px 20px; border-radius: 5px; background: #d9f110; 
+            font-weight: bold; cursor: pointer; border: none;
+        }
+        .data-section { display: none; } 
+        .active-section { display: block; } 
+        
+        .data-table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .data-table th { background: #d9f110; padding: 15px; text-align: left; color: #1a1a1a; }
+        .data-table td { padding: 15px; border-bottom: 1px solid #eee; color: #333; }
+        .bell-notif { font-size: 1.5rem; color: #d9f110; position: relative; cursor: pointer; }
+        .notification-dot { 
+            position: absolute; top: -5px; right: -5px; width: 12px; height: 12px; 
+            background: red; border-radius: 50%; display: none; border: 2px solid #1a1a1a;
+        }
+        .delete-btn {
+            background: #ff4444; color: white; border: none; padding: 8px 12px; 
+            border-radius: 5px; cursor: pointer; font-weight: bold; transition: 0.3s;
+        }
+        .delete-btn:hover { background: #cc0000; transform: scale(1.05); }
+    </style>
+</head>
+<body style="background: #f8f8f8;">
+
+<div id="audio-unlocker" onclick="unlockAudio()" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #d9f110; cursor: pointer;">
+    <div style="font-size: 5rem;">🔊</div>
+    <h2>Click Anywhere to Activate TFH Hub</h2>
+    <p style="color: white;">This enables automatic voice alerts for new customers.</p>
+</div>
+
+<div class="dashboard-container">
+    <div class="control-panel">
+        <h2 style="color: white; margin: 0;">TFH Management Hub</h2>
+        <div style="display: flex; align-items: center; gap: 20px;">
+            <button onclick="speakNotification('Test Notification Active')" class="filter-select" style="background: #444; color: white;">Test Voice 🔊</button>
+            <select id="viewFilter" class="filter-select" onchange="switchView()">
+                <option value="orders">Lounge Orders</option>
+                <option value="bookings">Spa Bookings</option>
+                <option value="reviews">Customer Reviews</option>
+            </select>
+            <div id="bell" class="bell-notif" onclick="document.getElementById('dot').style.display='none'">🔔<span id="dot" class="notification-dot"></span></div>
+        </div>
+    </div>
+
+    <div id="orders" class="data-section active-section">
+        <h3>🛒 Recent Lounge Orders</h3>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Item</th>
+                    <th>Location</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="orders-body">
+                <% orders.forEach((order, index) => { %>
+                    <tr>
+                        <td><%= order.name %></td>
+                        <td><%= order.orderItem %></td>
+                        <td><%= order.location %></td>
+                        <td><button class="delete-btn" onclick="deleteItem('orders', <%= index %>)">Delete</button></td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+
+    <div id="bookings" class="data-section">
+        <h3>📅 Spa Bookings</h3>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Client</th>
+                    <th>Service</th>
+                    <th>Appointment</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="bookings-body">
+                <% bookings.forEach((book, index) => { %>
+                    <tr>
+                        <td><%= book.name %></td>
+                        <td><%= book.service %></td>
+                        <td><%= book.date %> at <%= book.time %></td>
+                        <td><button class="delete-btn" onclick="deleteItem('bookings', <%= index %>)">Delete</button></td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+
+    <div id="reviews" class="data-section">
+        <h3>⭐ Customer Reviews</h3>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Rating</th>
+                    <th>Message</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="reviews-body">
+                <% reviews.forEach((rev, index) => { %>
+                    <tr>
+                        <td><%= rev.name %></td>
+                        <td><%= rev.rating %> Stars</td>
+                        <td><%= rev.message %></td>
+                        <td><button class="delete-btn" onclick="deleteItem('reviews', <%= index %>)">Delete</button></td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    let lastTotal = <%= orders.length + bookings.length + reviews.length %>;
+    let audioUnlocked = false;
+
+    function unlockAudio() {
+        audioUnlocked = true;
+        document.getElementById('audio-unlocker').style.display = 'none';
+        speakNotification("System Active. Standing by for customers.");
+    }
+
+    function speakNotification(text = "Attention! New customer at T F H Med Spa.") {
+        if ('speechSynthesis' in window && audioUnlocked) {
+            const message = new SpeechSynthesisUtterance(text);
+            message.rate = 0.9;
+            message.pitch = 1.1;
+            window.speechSynthesis.speak(message);
+        }
+    }
+
+    function deleteItem(type, index) {
+        if (confirm("Delete this " + type + " permanently?")) {
+            fetch('/delete-item', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ type: type, index: index })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    lastTotal -= 1; 
+                    forceRefresh();
+                }
+            })
+            .catch(err => console.error("Delete failed:", err));
+        }
+    }
+
+    function refreshDashboardData() {
+        fetch('/tfh-management-data')
+            .then(res => res.json())
+            .then(data => {
+                const currentTotal = data.orderCount + data.bookingCount + data.reviewCount;
+
+                if (currentTotal > lastTotal) {
+                    speakNotification();
+                    document.getElementById('dot').style.display = 'block';
+                    lastTotal = currentTotal;
+                }
+                
+                updateTableHTML(data.orders, 'orders-body', 'orders');
+                updateTableHTML(data.bookings, 'bookings-body', 'bookings');
+                updateTableHTML(data.reviews, 'reviews-body', 'reviews');
+            });
+    }
+
+    function forceRefresh() {
+        fetch('/tfh-management-data')
+            .then(res => res.json())
+            .then(data => {
+                updateTableHTML(data.orders, 'orders-body', 'orders');
+                updateTableHTML(data.bookings, 'bookings-body', 'bookings');
+                updateTableHTML(data.reviews, 'reviews-body', 'reviews');
+            });
+    }
+
+    function updateTableHTML(items, tableId, type) {
+        const tbody = document.getElementById(tableId);
+        if (!tbody) return;
+
+        let html = '';
+        items.forEach((item, index) => {
+            if (tableId === 'bookings-body') {
+                html += `<tr>
+                    <td>${item.name || 'No Name'}</td> 
+                    <td>${item.service || 'No Service'}</td>
+                    <td>${item.date || ''} at ${item.time || ''}</td>
+                    <td><button class="delete-btn" onclick="deleteItem('${type}', ${index})">Delete</button></td>
+                </tr>`;
+            } else if (tableId === 'orders-body') {
+                html += `<tr>
+                    <td>${item.name || 'No Name'}</td>
+                    <td>${item.orderItem || 'No Item'}</td>
+                    <td>${item.location || 'No Location'}</td>
+                    <td><button class="delete-btn" onclick="deleteItem('${type}', ${index})">Delete</button></td>
+                </tr>`;
+            } else if (tableId === 'reviews-body') {
+                html += `<tr>
+                    <td>${item.name || 'No Name'}</td>
+                    <td>${item.rating || '0'} Stars</td>
+                    <td>${item.message || ''}</td>
+                    <td><button class="delete-btn" onclick="deleteItem('${type}', ${index})">Delete</button></td>
+                </tr>`;
+            }
+        });
+        tbody.innerHTML = html;
+    }
+
+    function switchView() {
+        const selected = document.getElementById('viewFilter').value;
+        document.querySelectorAll('.data-section').forEach(section => {
+            section.classList.remove('active-section');
+        });
+        document.getElementById(selected).classList.add('active-section');
+    }
+
+    setInterval(refreshDashboardData, 10000); 
+</script>
+</body>
+</html>
